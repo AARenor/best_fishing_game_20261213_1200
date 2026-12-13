@@ -6,6 +6,18 @@
 
 Fishing Quest is a complete fishing game built in HTML5 canvas where players cast their line, catch different fish species, and earn money to reach a $500 goal within 60 seconds. The game features multiple fish types with varying values, real-time fishing mechanics with line tension feedback, and a responsive UI showing catches and progress toward the goal.
 
+### How to Play
+
+Click on the game canvas to cast your fishing line. Move your mouse to angle the cast, then click again to reel in. When a fish bites (indicated by a glowing ring), the line turns orange and the fish appears. Continue reeling to bring it in. Each fish caught adds its value to your total earnings:
+
+- **Bass**: $25 (green, common)
+- **Trout**: $35 (blue, medium)
+- **Salmon**: $50 (orange, valuable)
+- **Catfish**: $40 (brown, medium-rare)
+- **Pike**: $60 (dark green, most valuable)
+
+You have 60 seconds to earn $500 and win. The progress bar in the bottom right shows your earnings toward the goal.
+
 ## Run it
 
 ```sh
