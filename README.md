@@ -31,9 +31,19 @@ Then open http://localhost:8080 in your browser.
 The entry builds automatically via `main.ts`, which:
 1. Copies the game files from `game/` to output
 2. Copies screenshots from `screenshots/` to output
-3. Generates the dossier for the judge
+3. Generates the dossier for the judge and verifies output integrity
 
 For local development, the game is served by `serve.ts` on port 8080.
+
+### Entry Files
+
+- `game/index.html` - Main game page with canvas and UI
+- `game/js/game.js` - Core game logic, rendering, and event handling
+- `screenshots/` - 3 gameplay screenshots showing different game states
+- `main.ts` - Build entry point that generates the dossier
+- `LICENSE` - MIT license
+- `README.md` - This file
+- `.makefun/owner.json` - Entry ownership claim
 
 ---
 
