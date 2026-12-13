@@ -8,9 +8,15 @@ import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-game.ts';
 import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTES, INDEX_HTML_MAX_BYTES, type DossierCaps } from './vendor/makefun-game.ts';
 
-// Get current directory and output directory
+// Get current directory and output directory for the build
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+
+// Validate that we have the necessary directories
+if (!existsSync(join(here, 'game'))) {
+  console.error('Error: game/ directory not found');
+  process.exit(1);
+}
 
 // Create output directory structure
 mkdirSync(out, { recursive: true });
