@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fishing Quest</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #0a0e1a; font-family: 'Arial', sans-serif; }
+    #gameContainer { position: fixed; inset: 0; width: 100%; height: 100%; display: flex; flex-direction: column; }
+    #canvas { flex: 1; display: block; background: linear-gradient(180deg, #87ceeb 0%, #4a90a4 50%, #2d5a7a 100%); }
+    #ui {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: 15px;
+      background: rgba(0, 0, 0, 0.6);
+      color: #fff;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 16px;
+      z-index: 10;
+    }
+    #stats { display: flex; gap: 30px; align-items: center; }
+    .stat { display: flex; flex-direction: column; }
+    .stat-label { font-size: 12px; color: #aaa; text-transform: uppercase; }
+    .stat-value { font-size: 20px; font-weight: bold; color: #4fc3f7; }
+    #goal {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      text-align: right;
+      color: #fff;
+      background: rgba(0, 0, 0, 0.6);
+      padding: 15px 20px;
+      border-radius: 8px;
+      border: 2px solid #4fc3f7;
+      font-size: 14px;
+      z-index: 10;
+    }
+    #progressBar {
+      width: 200px;
+      height: 8px;
+      background: rgba(255,255,255,0.2);
+      border-radius: 4px;
+      margin-top: 8px;
+      overflow: hidden;
+    }
+    #progressFill {
+      height: 100%;
+      background: linear-gradient(90deg, #4fc3f7, #81d4fa);
+      transition: width 0.3s ease;
+    }
+    #message {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(0, 0, 0, 0.9);
+      color: #fff;
+      padding: 30px 40px;
+      border-radius: 12px;
+      text-align: center;
+      font-size: 24px;
+      z-index: 20;
+      display: none;
+    }
+    #message.show { display: block; animation: fadeInOut 3s ease-in-out; }
+    @keyframes fadeInOut {
+      0% { opacity: 0; }
+      20% { opacity: 1; }
+      80% { opacity: 1; }
+      100% { opacity: 0; }
+    }
+    #gameOver {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.9);
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 30;
+      color: #fff;
+      text-align: center;
+    }
+    #gameOver.show { display: flex; }
+    #gameOverTitle { font-size: 48px; margin-bottom: 20px; color: #4fc3f7; }
+    #gameOverStats { font-size: 20px; margin: 10px 0; }
+    #gameOverHint { font-size: 14px; margin-top: 20px; color: #aaa; }
+  </style>
+</head>
+<body>
+  <div id="gameContainer">
+    <canvas id="canvas"></canvas>
+  </div>
+  
+  <div id="ui">
+    <div id="stats">
+      <div class="stat">
+        <div class="stat-label">Catches</div>
+        <div class="stat-value" id="catchCount">0</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Total Value</div>
+        <div class="stat-value" id="totalValue">$0</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Time</div>
+        <div class="stat-value" id="timeLeft">1:00</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="goal">
+    <div>Goal: Earn $500</div>
+    <div id="progressBar">
+      <div id="progressFill" style="width: 0%"></div>
+    </div>
+  </div>
+
+  <div id="message"></div>
+  <div id="gameOver">
+    <div id="gameOverTitle"></div>
+    <div id="gameOverStats"></div>
+    <div id="gameOverHint">Click to restart</div>
+  </div>
+
+  <script type="module" src="./js/game.js"></script>
+</body>
+</html>
