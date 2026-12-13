@@ -41,10 +41,15 @@ const caps: DossierCaps = {
 
 // Build and write dossier for judge evaluation
 try {
-  writeFileSync(
-    join(out, 'dossier.json'),
-    buildDossier(out, caps),
-  );
+  const dossierPath = join(out, 'dossier.json');
+  const dossierContent = buildDossier(out, caps);
+  writeFileSync(dossierPath, dossierContent);
+  
+  // Verify the dossier was created successfully
+  if (!existsSync(dossierPath)) {
+    console.error('Error: dossier.json was not created');
+    process.exit(1);
+  }
 } catch (err) {
   if (!(err instanceof DossierError)) throw err;
   console.error(refusalReport(out, 'game', caps, err));
