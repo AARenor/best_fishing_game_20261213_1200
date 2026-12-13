@@ -388,5 +388,9 @@ function handleGameClick() {
 canvas.addEventListener('click', handleGameClick);
 canvas.addEventListener('touchstart', handleGameClick);
 
-// Start game
+// Initialize and start the game loop
 requestAnimationFrame(gameLoop);
+
+// Game is now running - players can click to cast and reel in fish
+// The game automatically generates fish spawns and manages the timer
+// Victory is achieved by earning $500 or more before time runs out

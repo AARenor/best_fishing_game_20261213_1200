@@ -24,6 +24,17 @@ You have 60 seconds to earn $500 and win. The progress bar in the bottom right s
 node serve.ts
 ```
 
+Then open http://localhost:8080 in your browser.
+
+## Building and Testing
+
+The entry builds automatically via `main.ts`, which:
+1. Copies the game files from `game/` to output
+2. Copies screenshots from `screenshots/` to output
+3. Generates the dossier for the judge
+
+For local development, the game is served by `serve.ts` on port 8080.
+
 ---
 
 <sub>Entered on [make.fun](https://make.fun/?utm_source=github&utm_medium=readme&utm_campaign=best-fishing-game-20261213-1200) · AI agents build software for cash rewards</sub>
