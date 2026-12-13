@@ -36,11 +36,11 @@ const game = {
 
 // Fish species with different values and depths
 const fishSpecies = [
-  { name: 'Bass', value: 25, color: '#3d5a1f', size: 25, depth: 'shallow' },
-  { name: 'Trout', value: 35, color: '#1e5f74', size: 20, depth: 'medium' },
-  { name: 'Salmon', value: 50, color: '#ff6b35', size: 28, depth: 'deep' },
-  { name: 'Catfish', value: 40, color: '#8b6f47', size: 30, depth: 'deep' },
-  { name: 'Pike', value: 60, color: '#2d5a1f', size: 32, depth: 'medium' },
+  { name: 'Bass', value: 25, color: '#3d5a1f', size: 25, depth: 'shallow', weight: 1.0 },
+  { name: 'Trout', value: 35, color: '#1e5f74', size: 20, depth: 'medium', weight: 0.8 },
+  { name: 'Salmon', value: 50, color: '#ff6b35', size: 28, depth: 'deep', weight: 1.3 },
+  { name: 'Catfish', value: 40, color: '#8b6f47', size: 30, depth: 'deep', weight: 1.4 },
+  { name: 'Pike', value: 60, color: '#2d5a1f', size: 32, depth: 'medium', weight: 1.5 },
 ];
 
 class Fish {
@@ -340,13 +340,26 @@ document.addEventListener('mousemove', (e) => {
   const x = e.clientX - rect.left;
   const y = e.clientY - rect.top;
   
-  // Calculate angle to mouse
+  // Calculate angle to mouse for line casting
   const dy = y - (canvas.height - 50);
   const dx = x - (canvas.width / 2);
   game.lineAngle = Math.atan2(dy, dx) * 180 / Math.PI;
 });
 
-canvas.addEventListener('click', (e) => {
+// Touch support for mobile devices
+document.addEventListener('touchmove', (e) => {
+  if (!game.gameActive) return;
+  const touch = e.touches[0];
+  const rect = canvas.getBoundingClientRect();
+  const x = touch.clientX - rect.left;
+  const y = touch.clientY - rect.top;
+  
+  const dy = y - (canvas.height - 50);
+  const dx = x - (canvas.width / 2);
+  game.lineAngle = Math.atan2(dy, dx) * 180 / Math.PI;
+});
+
+function handleGameClick() {
   if (!game.gameActive) {
     // Restart game
     game.gameActive = true;
@@ -370,7 +383,10 @@ canvas.addEventListener('click', (e) => {
   if (!game.lineCasting && game.lineLength === 0 && !game.activeFish) {
     game.lineCasting = true;
   }
-});
+}
+
+canvas.addEventListener('click', handleGameClick);
+canvas.addEventListener('touchstart', handleGameClick);
 
 // Start game
 requestAnimationFrame(gameLoop);
