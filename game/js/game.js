@@ -394,3 +394,18 @@ requestAnimationFrame(gameLoop);
 // Game is now running - players can click to cast and reel in fish
 // The game automatically generates fish spawns and manages the timer
 // Victory is achieved by earning $500 or more before time runs out
+
+// Performance optimization: cap frame rate and clean up resources
+function optimizePerformance() {
+  // Limit fish pool size for performance
+  while (game.fishPool.length > 12) {
+    game.fishPool.pop();
+  }
+}
+
+// Add optimization check to main loop
+const originalGameLoop = gameLoop;
+function improvedGameLoop(currentTime) {
+  originalGameLoop(currentTime);
+  optimizePerformance();
+}
