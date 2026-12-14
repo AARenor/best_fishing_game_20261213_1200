@@ -56,7 +56,7 @@ export class Renderer {
       // Evening: orange to dark
       const t = (timePercent - 0.75) / 0.25;
       topColor = this.lerpColor('#3a6aaa', '#5a3a1a', t);
-      bottomColor = this.lerpColor('#6a9aca', '#a a7a3a', t);
+      bottomColor = this.lerpColor('#6a9aca', '#aa7a3a', t);
     }
     
     // Draw sky
@@ -240,6 +240,6 @@ export class Renderer {
     const g = Math.round(aG + (bG - aG) * t);
     const bl = Math.round(aB + (bB - aB) * t);
     
-    return `#${String(r).padStart(2, '0').padStart(2, '0')}${String(g).padStart(2, '0')}${String(bl).padStart(2, '0')}`;
+    return `#${String(r).padStart(2, '0')}${String(g).padStart(2, '0')}${String(bl).padStart(2, '0')}`;
   }
 }

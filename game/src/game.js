@@ -10,6 +10,11 @@ export class Game {
     this.fishPool = new FishPool();
     this.rod = new Rod();
     
+    // Parse query parameters for screenshot mode
+    const params = new URLSearchParams(window.location.search);
+    this.shotMode = params.get('shot'); // 'start', 'play', or 'end'
+    this.seed = parseInt(params.get('seed') || '1', 10);
+    
     this.gameTime = 6; // 6 AM start
     this.caught = [];
     this.earnings = 0;
@@ -17,6 +22,22 @@ export class Game {
     this.isGameOver = false;
     this.isCasting = false;
     this.castReadyTime = 0;
+    
+    // Apply shot mode if requested
+    if (this.shotMode === 'play') {
+      this.gameTime = 12; // Noon - good fishing time
+      this.isCasting = true;
+    } else if (this.shotMode === 'end') {
+      // Simulate a few catches for the end screen
+      this.caught = [
+        { name: 'Bass', value: 25 },
+        { name: 'Trout', value: 15 },
+        { name: 'Walleye', value: 30 },
+      ];
+      this.earnings = 70;
+      this.gameTime = 17;
+      this.isGameOver = true;
+    }
     
     this.updateUI();
     this.resizeCanvas();
@@ -93,6 +114,12 @@ export class Game {
   }
 
   start() {
+    // In shot mode, just render once and stop
+    if (this.shotMode) {
+      this.renderer.render(this);
+      return;
+    }
+    
     const gameLoop = () => {
       // Update game time (1 second = 1 game minute)
       this.gameTime += 0.1; // ~6 seconds per hour
