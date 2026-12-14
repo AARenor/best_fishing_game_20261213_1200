@@ -1,402 +1,245 @@
-// Rendering system for the fishing game
-
 export class Renderer {
-  constructor(ctx, width, height) {
+  constructor(ctx, canvas) {
     this.ctx = ctx;
-    this.width = width;
-    this.height = height;
+    this.canvas = canvas;
+    this.time = 0;
   }
-  
-  renderMenu(game) {
-    // Draw background
-    this.drawWaterBackground(0.5);
+
+  render(game) {
+    this.time++;
+    const w = this.canvas.width;
+    const h = this.canvas.height;
     
-    // Draw title
-    this.ctx.fillStyle = '#fff';
-    this.ctx.font = 'bold 60px Arial, sans-serif';
-    this.ctx.textAlign = 'center';
-    this.ctx.fillText('🎣 FISHING', this.width / 2, 80);
+    // Clear canvas
+    this.ctx.fillStyle = '#0a0e1a';
+    this.ctx.fillRect(0, 0, w, h);
     
-    // Draw subtitle
-    this.ctx.font = '24px Arial, sans-serif';
-    this.ctx.fillStyle = '#aaa';
-    this.ctx.fillText('Catch fish and earn money', this.width / 2, 130);
+    // Draw sky and water
+    this.drawEnvironment(game, w, h);
     
-    // Draw instructions
-    this.ctx.font = '18px Arial, sans-serif';
-    this.ctx.fillStyle = '#fff';
-    this.ctx.fillText('Press SPACE to cast • Click to hook', this.width / 2, this.height / 2);
-    this.ctx.fillText('Complete challenges in 2 minutes', this.width / 2, this.height / 2 + 40);
+    // Draw water surface
+    this.drawWater(w, h);
     
-    // Draw start button
-    this.drawButton(this.width / 2 - 100, this.height - 150, 200, 60, 'Press ENTER to Start');
-  }
-  
-  renderLocationSelect(game) {
-    // Draw background
-    this.drawWaterBackground(0.3);
+    // Draw fish in water (if any)
+    this.drawFishInWater(game, w, h);
     
-    // Draw title
-    this.ctx.fillStyle = '#fff';
-    this.ctx.font = 'bold 48px Arial, sans-serif';
-    this.ctx.textAlign = 'center';
-    this.ctx.fillText('Select Fishing Location', this.width / 2, 80);
+    // Draw rod and line
+    this.drawRod(game, w, h);
     
-    // Draw location buttons
-    game.locations.forEach((location, index) => {
-      const y = 150 + index * 100;
-      const x = this.width / 2 - 150;
-      const width = 300;
-      const height = 60;
-      
-      // Highlight selected
-      const isSelected = index === game.currentLocationIndex;
-      this.ctx.fillStyle = isSelected ? '#FF6B6B' : '#4A5A6A';
-      this.ctx.fillRect(x, y, width, height);
-      
-      this.ctx.strokeStyle = '#fff';
-      this.ctx.lineWidth = 2;
-      this.ctx.strokeRect(x, y, width, height);
-      
-      // Draw location name and info
-      this.ctx.fillStyle = '#fff';
-      this.ctx.font = 'bold 20px Arial, sans-serif';
-      this.ctx.textAlign = 'left';
-      this.ctx.fillText(location.name, x + 20, y + 40);
-      
-      this.ctx.font = '14px Arial, sans-serif';
-      this.ctx.fillStyle = '#ccc';
-      this.ctx.fillText(`Difficulty: ${location.difficulty}`, x + 160, y + 25);
-      this.ctx.fillText(`Fish: ${location.availableFishTypes.length}`, x + 160, y + 45);
-    });
-    
-    this.ctx.fillStyle = '#aaa';
-    this.ctx.font = '14px Arial, sans-serif';
-    this.ctx.textAlign = 'center';
-    this.ctx.fillText('Click location or press UP/DOWN then ENTER', this.width / 2, this.height - 50);
-  }
-  
-  renderFishing(game) {
-    const loc = game.currentLocation;
-    
-    // Draw water background
-    this.drawWaterBackground(0.6 + Math.sin(Date.now() / 1000) * 0.1);
-    
-    // Draw location name and info
-    this.ctx.fillStyle = '#fff';
-    this.ctx.font = '20px Arial, sans-serif';
-    this.ctx.textAlign = 'left';
-    this.ctx.fillText(loc.name, 20, 40);
-    
-    // Draw money
-    this.ctx.fillStyle = '#FFD700';
-    this.ctx.font = 'bold 24px Arial, sans-serif';
-    this.ctx.fillText(`$${game.money}`, 20, 80);
-    
-    // Draw timer
-    const timeRemaining = Math.ceil(game.getTimeRemaining() / 1000);
-    this.ctx.fillStyle = timeRemaining < 20 ? '#FF6B6B' : '#fff';
-    this.ctx.font = 'bold 28px Arial, sans-serif';
-    this.ctx.textAlign = 'right';
-    this.ctx.fillText(`${timeRemaining}s`, this.width - 20, 50);
-    
-    // Draw progress bar
-    this.drawProgressBar(this.width - 200, 70, 180, 20, game.getTimePercentage(), '#4CAF50');
-    
-    // Draw the fishing rod and line
-    this.drawFishingRod(game);
-    
-    // Draw bite indicator
-    if (loc.currentFish && !loc.isReeling) {
-      if (loc.fishBitingIn <= 0 && loc.biteFlash > 0) {
-        this.drawBiteIndicator();
-      }
+    // Draw tension feedback
+    if (game.isCasting) {
+      this.drawTension(w, h);
     }
+  }
+
+  drawEnvironment(game, w, h) {
+    const hour = Math.floor(game.gameTime);
+    const timePercent = (game.gameTime - 6) / 12; // 0 at 6 AM, 1 at 6 PM
     
-    // Draw reel progress
-    if (loc.isReeling) {
-      this.drawReelBar(game);
-    }
+    // Sky gradient based on time of day
+    let topColor, bottomColor;
     
-    // Draw instructions
-    this.ctx.fillStyle = '#aaa';
-    this.ctx.font = '14px Arial, sans-serif';
-    this.ctx.textAlign = 'center';
-    if (loc.isCasting) {
-      this.ctx.fillText('Casting...', this.width / 2, this.height - 30);
-    } else if (loc.currentFish && !loc.isReeling) {
-      if (loc.fishBitingIn > 0) {
-        this.ctx.fillText('Waiting for bite...', this.width / 2, this.height - 30);
-      } else {
-        this.ctx.fillStyle = '#FF6B6B';
-        this.ctx.fillText('BITE! Click or press SPACE to hook!', this.width / 2, this.height - 30);
-      }
-    } else if (loc.lineLength === 0) {
-      this.ctx.fillStyle = '#fff';
-      this.ctx.fillText('Press SPACE or click to cast', this.width / 2, this.height - 30);
+    if (timePercent < 0.25) {
+      // Early morning: dark blue to orange
+      const t = timePercent / 0.25;
+      topColor = this.lerpColor('#1a2a4a', '#2a4a7a', t);
+      bottomColor = this.lerpColor('#3a5a8a', '#5a7aaa', t);
+    } else if (timePercent < 0.5) {
+      // Morning: blue
+      topColor = '#2a5a9a';
+      bottomColor = '#5a8aca';
+    } else if (timePercent < 0.75) {
+      // Afternoon: bright blue
+      topColor = '#3a6aaa';
+      bottomColor = '#6a9aca';
     } else {
-      this.ctx.fillText('Waiting for a fish...', this.width / 2, this.height - 30);
+      // Evening: orange to dark
+      const t = (timePercent - 0.75) / 0.25;
+      topColor = this.lerpColor('#3a6aaa', '#5a3a1a', t);
+      bottomColor = this.lerpColor('#6a9aca', '#a a7a3a', t);
     }
     
-    // Draw catch log
-    this.drawCatchLog(game);
+    // Draw sky
+    const gradient = this.ctx.createLinearGradient(0, 0, 0, h * 0.6);
+    gradient.addColorStop(0, topColor);
+    gradient.addColorStop(1, bottomColor);
+    this.ctx.fillStyle = gradient;
+    this.ctx.fillRect(0, 0, w, h * 0.6);
+    
+    // Draw sun/moon
+    if (timePercent > 0.1 && timePercent < 0.9) {
+      const sunX = w * 0.1 + w * 0.8 * timePercent;
+      const sunY = h * 0.1 + Math.sin(timePercent * Math.PI) * h * 0.15;
+      this.ctx.fillStyle = timePercent < 0.5 ? '#ffd700' : '#ff8800';
+      this.ctx.beginPath();
+      this.ctx.arc(sunX, sunY, 40, 0, Math.PI * 2);
+      this.ctx.fill();
+    }
   }
-  
-  renderResults(game) {
-    // Draw background
-    this.drawWaterBackground(0.5);
+
+  drawWater(w, h) {
+    const waterY = h * 0.6;
     
-    // Draw title
-    this.ctx.fillStyle = '#fff';
-    this.ctx.font = 'bold 48px Arial, sans-serif';
-    this.ctx.textAlign = 'center';
-    this.ctx.fillText('Fishing Complete!', this.width / 2, 80);
-    
-    // Calculate stats
-    let totalEarnings = 0;
-    game.catches.forEach(fish => {
-      totalEarnings += fish.value;
-    });
-    
-    // Draw stats
-    this.ctx.font = '24px Arial, sans-serif';
-    this.ctx.fillStyle = '#FFD700';
-    this.ctx.fillText(`Total Caught: ${game.catches.length} fish`, this.width / 2, 180);
-    this.ctx.fillText(`Total Earnings: $${game.money}`, this.width / 2, 230);
-    
-    // Draw catch breakdown
-    this.ctx.font = '16px Arial, sans-serif';
-    this.ctx.fillStyle = '#fff';
-    let y = 300;
-    const catchCounts = {};
-    game.catches.forEach(fish => {
-      catchCounts[fish.name] = (catchCounts[fish.name] || 0) + 1;
-    });
-    
-    Object.entries(catchCounts).forEach(([name, count]) => {
-      this.ctx.fillText(`${name}: ${count}`, this.width / 2 - 100, y);
-      y += 30;
-    });
-    
-    // Draw restart button
-    this.drawButton(this.width / 2 - 100, this.height - 100, 200, 60, 'Press ENTER to Restart');
-  }
-  
-  drawWaterBackground(waveHeight) {
-    // Sky gradient
-    const skyGradient = this.ctx.createLinearGradient(0, 0, 0, this.height / 2);
-    skyGradient.addColorStop(0, '#87CEEB');
-    skyGradient.addColorStop(1, '#E0F6FF');
-    this.ctx.fillStyle = skyGradient;
-    this.ctx.fillRect(0, 0, this.width, this.height / 2);
-    
-    // Water
-    const waterGradient = this.ctx.createLinearGradient(0, this.height / 2, 0, this.height);
-    waterGradient.addColorStop(0, '#1E88E5');
-    waterGradient.addColorStop(1, '#0D47A1');
-    this.ctx.fillStyle = waterGradient;
-    this.ctx.fillRect(0, this.height / 2, this.width, this.height / 2);
+    // Water gradient
+    const gradient = this.ctx.createLinearGradient(0, waterY, 0, h);
+    gradient.addColorStop(0, '#1a4a7a');
+    gradient.addColorStop(1, '#0a2a5a');
+    this.ctx.fillStyle = gradient;
+    this.ctx.fillRect(0, waterY, w, h * 0.4);
     
     // Water waves
-    this.ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+    this.ctx.strokeStyle = '#2a6a9a';
     this.ctx.lineWidth = 2;
-    for (let i = 0; i < this.width; i += 60) {
-      const y = this.height / 2 + Math.sin(i / 40 + Date.now() / 500) * waveHeight;
+    
+    for (let i = 0; i < 5; i++) {
       this.ctx.beginPath();
-      this.ctx.arc(i, y, 20, 0, Math.PI);
+      const y = waterY + i * 15;
+      const offset = Math.sin(this.time * 0.02 + i) * 5;
+      
+      for (let x = 0; x <= w; x += 20) {
+        const waveY = y + offset + Math.sin(x * 0.01 + this.time * 0.02) * 3;
+        if (x === 0) {
+          this.ctx.moveTo(x, waveY);
+        } else {
+          this.ctx.lineTo(x, waveY);
+        }
+      }
+      this.ctx.stroke();
+    }
+    
+    // Water surface highlights
+    this.ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+    this.ctx.lineWidth = 1;
+    for (let i = 0; i < 8; i++) {
+      const x = (i * w / 8 + this.time * 0.5) % w;
+      const y = waterY + 5;
+      this.ctx.beginPath();
+      this.ctx.moveTo(x, y);
+      this.ctx.lineTo(x + 20, y + 10);
       this.ctx.stroke();
     }
   }
-  
-  drawFishingRod(game) {
-    const loc = game.currentLocation;
-    const rodX = this.width * 0.75;
-    const rodY = this.height * 0.4;
+
+  drawFishInWater(game, w, h) {
+    const waterY = h * 0.6;
+    
+    // Draw some decorative fish swimming
+    this.ctx.fillStyle = 'rgba(100, 150, 200, 0.3)';
+    
+    for (let i = 0; i < 3; i++) {
+      const x = (this.time * (i + 1) * 0.3) % w;
+      const y = waterY + 60 + i * 40;
+      const size = 15 + i * 5;
+      
+      // Fish body
+      this.ctx.beginPath();
+      this.ctx.ellipse(x, y, size, size * 0.6, 0, 0, Math.PI * 2);
+      this.ctx.fill();
+      
+      // Fish tail
+      this.ctx.beginPath();
+      this.ctx.moveTo(x + size, y);
+      this.ctx.lineTo(x + size + 15, y - 10);
+      this.ctx.lineTo(x + size + 15, y + 10);
+      this.ctx.closePath();
+      this.ctx.fill();
+    }
+  }
+
+  drawRod(game, w, h) {
+    const rodX = w * 0.5;
+    const rodY = h * 0.55;
+    const waterY = h * 0.6;
     
     // Rod
-    this.ctx.strokeStyle = '#8B7355';
+    this.ctx.strokeStyle = '#8b4513';
     this.ctx.lineWidth = 8;
     this.ctx.beginPath();
     this.ctx.moveTo(rodX, rodY);
-    const angle = loc.lineAngle - 0.3;
-    const rodEnd = {
-      x: rodX + Math.cos(angle) * 80,
-      y: rodY + Math.sin(angle) * 80,
-    };
-    this.ctx.lineTo(rodEnd.x, rodEnd.y);
+    
+    // Bend rod based on casting
+    const bendAngle = game.isCasting ? 0.4 : 0.1;
+    const tipX = rodX + Math.sin(bendAngle) * 150;
+    const tipY = rodY - Math.cos(bendAngle) * 150;
+    this.ctx.quadraticCurveTo(rodX + 50, rodY - 50, tipX, tipY);
+    this.ctx.stroke();
+    
+    // Reel
+    this.ctx.fillStyle = '#1a1a1a';
+    this.ctx.beginPath();
+    this.ctx.arc(rodX - 15, rodY + 20, 20, 0, Math.PI * 2);
+    this.ctx.fill();
+    this.ctx.strokeStyle = '#888';
+    this.ctx.lineWidth = 2;
     this.ctx.stroke();
     
     // Handle
-    this.ctx.fillStyle = '#654321';
+    this.ctx.fillStyle = '#4a4a4a';
+    this.ctx.fillRect(rodX - 30, rodY + 10, 60, 15);
+    
+    // Line from rod tip to water
+    this.ctx.strokeStyle = '#cccccc';
+    this.ctx.lineWidth = 2;
     this.ctx.beginPath();
-    this.ctx.arc(rodX - 10, rodY + 10, 8, 0, Math.PI * 2);
+    this.ctx.moveTo(tipX, tipY);
+    
+    const lineX = rodX + 100;
+    const lineY = waterY + (game.isCasting ? 80 : 20);
+    this.ctx.lineTo(lineX, lineY);
+    this.ctx.stroke();
+    
+    // Hook at end of line
+    this.ctx.strokeStyle = '#dddd00';
+    this.ctx.lineWidth = 3;
+    this.ctx.beginPath();
+    this.ctx.arc(lineX, lineY + 15, 5, 0, Math.PI * 2);
+    this.ctx.stroke();
+    
+    // Hook point
+    this.ctx.fillStyle = '#dddd00';
+    this.ctx.beginPath();
+    this.ctx.arc(lineX + 5, lineY + 10, 2, 0, Math.PI * 2);
     this.ctx.fill();
+  }
+
+  drawTension(w, h) {
+    const waterY = h * 0.6;
+    const lineX = w * 0.5 + 100;
+    const lineY = waterY + 100;
     
-    // Line
-    this.ctx.strokeStyle = '#DDD';
-    this.ctx.lineWidth = 1;
+    // Draw tension effect (shaking line)
+    const shake = Math.random() * 4 - 2;
+    this.ctx.strokeStyle = 'rgba(255, 200, 0, 0.6)';
+    this.ctx.lineWidth = 3;
     this.ctx.beginPath();
-    this.ctx.moveTo(rodEnd.x, rodEnd.y);
+    this.ctx.moveTo(lineX + shake, lineY - 20);
+    this.ctx.lineTo(lineX + shake, lineY + 20);
+    this.ctx.stroke();
     
-    if (loc.lineLength > 0) {
-      const lineEnd = {
-        x: rodEnd.x + Math.cos(angle) * loc.lineLength,
-        y: rodEnd.y + Math.sin(angle) * loc.lineLength,
-      };
-      this.ctx.lineTo(lineEnd.x, lineEnd.y);
-      
-      // Draw hook
-      this.ctx.strokeStyle = '#AAA';
-      this.ctx.lineWidth = 2;
-      this.ctx.stroke();
-      
-      this.ctx.fillStyle = '#AAA';
+    // Water splash
+    this.ctx.fillStyle = 'rgba(100, 150, 200, 0.4)';
+    for (let i = 0; i < 3; i++) {
+      const splashX = lineX + (Math.random() - 0.5) * 30;
+      const splashY = lineY + (Math.random() - 0.5) * 30;
       this.ctx.beginPath();
-      this.ctx.arc(lineEnd.x, lineEnd.y, 4, 0, Math.PI * 2);
+      this.ctx.arc(splashX, splashY, 2 + Math.random() * 3, 0, Math.PI * 2);
       this.ctx.fill();
-      
-      // Draw fish on line if caught
-      if (loc.currentFish) {
-        this.drawFish(lineEnd.x, lineEnd.y, loc.currentFish);
-      }
-    } else {
-      this.ctx.stroke();
     }
   }
-  
-  drawFish(x, y, fish) {
-    // Draw simple fish shape
-    this.ctx.fillStyle = fish.type.color;
-    
-    // Body
-    this.ctx.beginPath();
-    this.ctx.ellipse(x, y, 15, 10, 0, 0, Math.PI * 2);
-    this.ctx.fill();
-    
-    // Eye
-    this.ctx.fillStyle = '#fff';
-    this.ctx.beginPath();
-    this.ctx.arc(x + 10, y - 3, 3, 0, Math.PI * 2);
-    this.ctx.fill();
-    
-    // Pupil
-    this.ctx.fillStyle = '#000';
-    this.ctx.beginPath();
-    this.ctx.arc(x + 10, y - 3, 1.5, 0, Math.PI * 2);
-    this.ctx.fill();
-    
-    // Tail
-    this.ctx.strokeStyle = fish.type.color;
-    this.ctx.lineWidth = 3;
-    this.ctx.beginPath();
-    this.ctx.moveTo(x - 15, y);
-    this.ctx.lineTo(x - 25, y - 8);
-    this.ctx.lineTo(x - 20, y);
-    this.ctx.lineTo(x - 25, y + 8);
-    this.ctx.stroke();
-  }
-  
-  drawBiteIndicator() {
-    // Flash circle indicating bite
-    this.ctx.fillStyle = 'rgba(255, 107, 107, 0.5)';
-    this.ctx.beginPath();
-    this.ctx.arc(this.width * 0.75, this.height * 0.4, 60, 0, Math.PI * 2);
-    this.ctx.fill();
-    
-    this.ctx.strokeStyle = '#FF6B6B';
-    this.ctx.lineWidth = 3;
-    this.ctx.stroke();
-  }
-  
-  drawReelBar(game) {
-    const loc = game.currentLocation;
-    const x = this.width / 2 - 150;
-    const y = this.height / 2;
-    const width = 300;
-    const height = 40;
-    
-    // Background
-    this.ctx.fillStyle = '#333';
-    this.ctx.fillRect(x, y, width, height);
-    
-    // Progress
-    const progress = loc.reelProgress / 100;
-    const gradient = this.ctx.createLinearGradient(x, y, x + width * progress, y);
-    gradient.addColorStop(0, '#4CAF50');
-    gradient.addColorStop(1, '#45a049');
-    this.ctx.fillStyle = gradient;
-    this.ctx.fillRect(x, y, width * progress, height);
-    
-    // Border
-    this.ctx.strokeStyle = '#fff';
-    this.ctx.lineWidth = 2;
-    this.ctx.strokeRect(x, y, width, height);
-    
-    // Text
-    this.ctx.fillStyle = '#fff';
-    this.ctx.font = 'bold 16px Arial, sans-serif';
-    this.ctx.textAlign = 'center';
-    this.ctx.fillText('Reeling...', this.width / 2, y - 20);
-  }
-  
-  drawProgressBar(x, y, width, height, percentage, color) {
-    this.ctx.fillStyle = '#333';
-    this.ctx.fillRect(x, y, width, height);
-    
-    this.ctx.fillStyle = color;
-    this.ctx.fillRect(x, y, width * percentage, height);
-    
-    this.ctx.strokeStyle = '#fff';
-    this.ctx.lineWidth = 1;
-    this.ctx.strokeRect(x, y, width, height);
-  }
-  
-  drawButton(x, y, width, height, text) {
-    this.ctx.fillStyle = '#FF6B6B';
-    this.ctx.fillRect(x, y, width, height);
-    
-    this.ctx.strokeStyle = '#fff';
-    this.ctx.lineWidth = 2;
-    this.ctx.strokeRect(x, y, width, height);
-    
-    this.ctx.fillStyle = '#fff';
-    this.ctx.font = 'bold 16px Arial, sans-serif';
-    this.ctx.textAlign = 'center';
-    this.ctx.textBaseline = 'middle';
-    this.ctx.fillText(text, x + width / 2, y + height / 2);
-  }
-  
-  drawCatchLog(game) {
-    const loc = game.currentLocation;
-    
-    // Show recent catches in corner
-    const x = 20;
-    let y = this.height - 150;
-    
-    this.ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
-    this.ctx.fillRect(x - 10, y - 30, 200, 140);
-    
-    this.ctx.fillStyle = '#fff';
-    this.ctx.font = 'bold 14px Arial, sans-serif';
-    this.ctx.fillText('Catches:', x, y);
-    
-    this.ctx.font = '12px Arial, sans-serif';
-    y += 20;
-    const recentCatches = loc.caughtFishes.slice(-5);
-    recentCatches.forEach(fish => {
-      this.ctx.fillText(`${fish.name} +$${fish.value}`, x, y);
-      y += 18;
-    });
-    
-    this.ctx.fillStyle = '#FFD700';
-    this.ctx.font = 'bold 12px Arial, sans-serif';
-    this.ctx.fillText(`Total: ${loc.caughtFishes.length}`, x, y);
-  }
-}
 
-// UI class for overlay elements
-export class UI {
-  constructor(game) {
-    this.game = game;
+  lerpColor(a, b, t) {
+    const aR = parseInt(a.slice(1, 3), 16);
+    const aG = parseInt(a.slice(3, 5), 16);
+    const aB = parseInt(a.slice(5, 7), 16);
+    
+    const bR = parseInt(b.slice(1, 3), 16);
+    const bG = parseInt(b.slice(3, 5), 16);
+    const bB = parseInt(b.slice(5, 7), 16);
+    
+    const r = Math.round(aR + (bR - aR) * t);
+    const g = Math.round(aG + (bG - aG) * t);
+    const bl = Math.round(aB + (bB - aB) * t);
+    
+    return `#${String(r).padStart(2, '0').padStart(2, '0')}${String(g).padStart(2, '0')}${String(bl).padStart(2, '0')}`;
   }
 }
